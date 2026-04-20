@@ -1,0 +1,395 @@
+
+<h2 class="sr-only">Financial dashboard with wallets, categories, AI natural language entry, and transaction log</h2>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+.dash{padding:1.25rem 0;display:flex;flex-direction:column;gap:1.25rem}
+.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.metric{background:var(--color-background-secondary);border-radius:var(--border-radius-md);padding:.875rem 1rem}
+.metric-label{font-size:12px;color:var(--color-text-secondary);margin-bottom:5px;letter-spacing:.02em}
+.metric-value{font-size:20px;font-weight:500}
+.metric-sub{font-size:11px;color:var(--color-text-tertiary);margin-top:3px}
+.section{background:var(--color-background-primary);border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-lg);padding:1rem 1.25rem}
+.sec-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:.875rem}
+.section-title{font-size:13px;font-weight:500;color:var(--color-text-secondary);letter-spacing:.04em;text-transform:uppercase}
+.wallet-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}
+.wallet-card{border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-md);padding:.875rem;position:relative;overflow:hidden;background:var(--color-background-primary)}
+.wallet-card-accent{position:absolute;top:0;left:0;width:3px;height:100%;border-radius:2px 0 0 2px}
+.wallet-card-name{font-size:13px;font-weight:500;color:var(--color-text-primary);margin-bottom:2px;padding-left:8px}
+.wallet-card-type{font-size:11px;color:var(--color-text-tertiary);padding-left:8px;margin-bottom:10px}
+.wallet-card-balance{font-size:18px;font-weight:500;padding-left:8px}
+.wallet-card-del{position:absolute;top:6px;right:6px;background:none;border:none;cursor:pointer;color:var(--color-text-tertiary);font-size:13px;width:22px;height:22px;display:flex;align-items:center;justify-content:center;border-radius:4px}
+.wallet-card-del:hover{background:var(--color-background-danger);color:var(--color-text-danger)}
+.add-wallet-form{display:grid;grid-template-columns:1fr 1fr 100px 80px auto;gap:8px;align-items:end;padding-top:.875rem;border-top:0.5px solid var(--color-border-tertiary);margin-top:.875rem}
+.add-wallet-form input,.add-wallet-form select{height:34px;font-size:13px}
+.add-wallet-form button{height:34px;font-size:12px;cursor:pointer;white-space:nowrap}
+.ai-row{display:flex;gap:8px;align-items:flex-end}
+.ai-row textarea{flex:1;min-height:52px;resize:none;font-size:14px;padding:10px 12px;line-height:1.5;border-radius:var(--border-radius-md);border:0.5px solid var(--color-border-secondary);background:var(--color-background-secondary);color:var(--color-text-primary);font-family:var(--font-sans)}
+.ai-row textarea:focus{outline:none;border-color:var(--color-border-primary)}
+.ai-row button{height:52px;padding:0 16px;font-size:13px;font-weight:500;cursor:pointer;white-space:nowrap;flex-shrink:0}
+.ai-status{font-size:12px;margin-top:7px;min-height:16px}
+.ai-status.ok{color:var(--color-text-success)}
+.ai-status.err{color:var(--color-text-danger)}
+.ai-status.loading{color:var(--color-text-tertiary)}
+.hint{font-size:11px;color:var(--color-text-tertiary);margin-top:5px}
+.manual-form{display:grid;grid-template-columns:1fr 1fr 1fr 90px 80px auto;gap:8px;align-items:end;padding-top:.875rem;border-top:0.5px solid var(--color-border-tertiary);margin-top:.875rem}
+.manual-form input,.manual-form select{height:34px;font-size:13px}
+.manual-form button{height:34px;font-size:12px;cursor:pointer}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+.cat-bar-row{display:flex;align-items:center;gap:8px;margin-bottom:7px}
+.cat-label{font-size:12px;color:var(--color-text-secondary);width:100px;flex-shrink:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.cat-track{flex:1;height:7px;background:var(--color-background-secondary);border-radius:4px;overflow:hidden}
+.cat-fill{height:100%;border-radius:4px}
+.cat-val{font-size:12px;color:var(--color-text-secondary);width:64px;text-align:right;flex-shrink:0}
+.txn-row{display:grid;grid-template-columns:1fr 100px 100px 76px 36px;align-items:center;gap:8px;padding:10px 0;border-bottom:0.5px solid var(--color-border-tertiary)}
+.txn-row:last-child{border-bottom:none}
+.txn-memo{font-size:13px;color:var(--color-text-primary);font-weight:500}
+.txn-meta{font-size:11px;color:var(--color-text-tertiary);margin-top:2px}
+.txn-date{font-size:12px;color:var(--color-text-secondary);text-align:right}
+.txn-wallet{font-size:11px;color:var(--color-text-secondary);text-align:right}
+.txn-amount{font-size:14px;font-weight:500;text-align:right}
+.del-btn{background:none;border:none;cursor:pointer;color:var(--color-text-tertiary);font-size:13px;width:28px;height:28px;display:flex;align-items:center;justify-content:center;border-radius:var(--border-radius-md)}
+.del-btn:hover{background:var(--color-background-danger);color:var(--color-text-danger)}
+.badge{display:inline-block;font-size:10px;padding:2px 7px;border-radius:10px;font-weight:500}
+.empty{font-size:13px;color:var(--color-text-tertiary);padding:1.5rem 0;text-align:center}
+.txn-header{display:grid;grid-template-columns:1fr 100px 100px 76px 36px;gap:8px;padding-bottom:8px;border-bottom:0.5px solid var(--color-border-secondary)}
+.txn-header span{font-size:11px;color:var(--color-text-tertiary);font-weight:500;letter-spacing:.03em;text-transform:uppercase}
+.txn-header span:nth-child(3),.txn-header span:nth-child(4){text-align:right}
+@media(max-width:580px){.two-col{grid-template-columns:1fr}.manual-form{grid-template-columns:1fr 1fr}.add-wallet-form{grid-template-columns:1fr 1fr}}
+</style>
+
+<div class="dash">
+  <div class="metrics" id="metrics"></div>
+
+  <div class="section">
+    <div class="sec-header">
+      <div class="section-title">Wallets</div>
+      <button onclick="toggleWalletForm()" id="wallet-toggle-btn">+ Add wallet</button>
+    </div>
+    <div id="wallet-grid" class="wallet-grid"><div class="empty">No wallets yet — add one below</div></div>
+    <div class="add-wallet-form" id="wallet-form">
+      <input id="w-name" type="text" placeholder="Wallet name (e.g. UOB Platinum)" />
+      <select id="w-type">
+        <option value="Credit Card">Credit Card</option>
+        <option value="Bank Account">Bank Account</option>
+        <option value="Cash">Cash</option>
+        <option value="E-Wallet">E-Wallet</option>
+        <option value="Investment">Investment</option>
+      </select>
+      <input id="w-balance" type="number" step="0.01" placeholder="Balance" />
+      <select id="w-color">
+        <option value="#3266ad">Blue</option>
+        <option value="#D85A30">Coral</option>
+        <option value="#639922">Green</option>
+        <option value="#7F77DD">Purple</option>
+        <option value="#1D9E75">Teal</option>
+        <option value="#BA7517">Amber</option>
+        <option value="#D4537E">Pink</option>
+      </select>
+      <button onclick="addWallet()">Add</button>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title" style="margin-bottom:.875rem">AI entry</div>
+    <div class="ai-row">
+      <textarea id="ai-input" placeholder='e.g. "$10 sushi UOB Platinum under Food & Drink" or "Received $3000 salary into DBS Savings"'></textarea>
+      <button onclick="aiEntry()">Record ↗</button>
+    </div>
+    <div class="ai-status" id="ai-status"></div>
+    <div class="hint">Describe any transaction in plain English — wallet name, amount, category, and memo will be extracted automatically. Press Enter to submit.</div>
+    <div class="manual-form">
+      <input id="in-memo" type="text" placeholder="Memo" />
+      <select id="in-cat"></select>
+      <select id="in-wallet"><option value="">-- Wallet --</option></select>
+      <input id="in-amt" type="number" min="0" step="0.01" placeholder="Amount" />
+      <select id="in-type">
+        <option value="expense">Expense</option>
+        <option value="income">Income</option>
+      </select>
+      <button onclick="manualEntry()">Add</button>
+    </div>
+  </div>
+
+  <div class="two-col">
+    <div class="section">
+      <div class="section-title">Spending by category</div>
+      <div id="cat-chart"><div class="empty">No expenses yet</div></div>
+    </div>
+    <div class="section">
+      <div class="section-title">Monthly overview</div>
+      <div style="position:relative;height:185px"><canvas id="monthly-chart" role="img" aria-label="Monthly expenses and income bar chart">No data.</canvas></div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="sec-header">
+      <div class="section-title">Transactions</div>
+      <select id="filter-wallet" onchange="render()" style="height:28px;font-size:12px;border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-md);background:var(--color-background-secondary);color:var(--color-text-secondary);padding:0 8px">
+        <option value="">All wallets</option>
+      </select>
+    </div>
+    <div class="txn-header">
+      <span>Memo / Category</span>
+      <span>Date</span>
+      <span>Wallet</span>
+      <span>Amount</span>
+      <span></span>
+    </div>
+    <div id="txn-list"><div class="empty">No transactions yet</div></div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+let wallets = [];
+let transactions = [];
+let monthlyChart = null;
+let walletFormVisible = false;
+
+const CATEGORIES = ['Food & Drink','Transport','Shopping','Housing','Health','Entertainment','Utilities','Travel','Education','Salary','Freelance','Other'];
+const CAT_COLORS = {
+  'Food & Drink':'#D85A30','Transport':'#1D9E75','Shopping':'#7F77DD',
+  'Housing':'#3266ad','Health':'#D4537E','Entertainment':'#BA7517',
+  'Utilities':'#888780','Travel':'#378ADD','Education':'#639922',
+  'Salary':'#1D9E75','Freelance':'#639922','Other':'#888780'
+};
+
+function today(){return new Date().toISOString().split('T')[0];}
+function fmtAmt(n){return 'S$'+Math.abs(n).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g,',');}
+function fmtDate(s){return new Date(s+'T00:00:00').toLocaleDateString('en-SG',{day:'numeric',month:'short'});}
+function getMonthKey(d){return d.slice(0,7);}
+
+function toggleWalletForm(){
+  walletFormVisible=!walletFormVisible;
+  document.getElementById('wallet-form').style.display=walletFormVisible?'grid':'none';
+  document.getElementById('wallet-toggle-btn').textContent=walletFormVisible?'- Cancel':'+ Add wallet';
+}
+
+function addWallet(){
+  const name=document.getElementById('w-name').value.trim();
+  const type=document.getElementById('w-type').value;
+  const balance=parseFloat(document.getElementById('w-balance').value)||0;
+  const color=document.getElementById('w-color').value;
+  if(!name)return;
+  wallets.push({id:Date.now(),name,type,balance,color});
+  document.getElementById('w-name').value='';
+  document.getElementById('w-balance').value='';
+  save();render();
+}
+
+function deleteWallet(id){
+  if(!confirm('Delete this wallet? Related transactions will remain.'))return;
+  wallets=wallets.filter(w=>w.id!==id);
+  save();render();
+}
+
+function populateSelects(){
+  const cats = CATEGORIES.map(c=>`<option value="${c}">${c}</option>`).join('');
+  document.getElementById('in-cat').innerHTML=cats;
+  const wOpts = wallets.map(w=>`<option value="${w.id}">${w.name}</option>`).join('');
+  document.getElementById('in-wallet').innerHTML=`<option value="">No wallet</option>`+wOpts;
+  const fOpts = wallets.map(w=>`<option value="${w.id}">${w.name}</option>`).join('');
+  document.getElementById('filter-wallet').innerHTML=`<option value="">All wallets</option>`+fOpts;
+}
+
+async function aiEntry(){
+  const text=document.getElementById('ai-input').value.trim();
+  if(!text)return;
+  const status=document.getElementById('ai-status');
+  status.className='ai-status loading';status.textContent='Thinking...';
+  const btn=document.querySelector('.ai-row button');btn.disabled=true;
+
+  const walletList=wallets.map(w=>`"${w.name}" (${w.type})`).join(', ')||'none added yet';
+  const catList=CATEGORIES.join(', ');
+  const todayStr=today();
+
+  const prompt=`You are a financial transaction parser. Extract structured data from the user message.
+
+Today: ${todayStr}
+Available wallets: ${walletList}
+Available categories: ${catList}
+
+User: "${text}"
+
+Respond ONLY with valid JSON, no markdown:
+{
+  "memo": "short memo (2-5 words)",
+  "amount": 10.00,
+  "type": "expense",
+  "category": "Food & Drink",
+  "walletName": "UOB Platinum",
+  "date": "${todayStr}"
+}
+
+Rules:
+- type: "expense" or "income"
+- walletName: match to available wallet names (fuzzy match). If no match or no wallet mentioned, use ""
+- category: match to available categories. For income/salary use "Salary" or "Freelance"
+- amount: positive number
+- date: infer from context, default today
+- memo: concise description`;
+
+  try{
+    const res=await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:300,messages:[{role:'user',content:prompt}]})
+    });
+    const data=await res.json();
+    const raw=data.content.map(b=>b.text||'').join('').trim();
+    const parsed=JSON.parse(raw.replace(/```json|```/g,'').trim());
+    if(!parsed.memo||!parsed.amount||!parsed.type)throw new Error('bad');
+
+    const wallet=wallets.find(w=>w.name.toLowerCase().includes((parsed.walletName||'').toLowerCase())&&parsed.walletName)||null;
+    const tx={
+      id:Date.now(),memo:parsed.memo,amount:parseFloat(parsed.amount),
+      type:parsed.type,category:parsed.category||'Other',
+      walletId:wallet?wallet.id:null,date:parsed.date||todayStr
+    };
+    applyTransaction(tx);
+    status.className='ai-status ok';
+    const wName=wallet?wallet.name:'no wallet';
+    const sign=tx.type==='income'?'+':'-';
+    status.textContent=`Recorded: ${sign}${fmtAmt(tx.amount)} "${tx.memo}" | ${tx.category} | ${wName}`;
+    document.getElementById('ai-input').value='';
+  }catch(e){
+    status.className='ai-status err';
+    status.textContent='Could not parse. Try: "$10 sushi UOB Platinum under Food & Drink"';
+  }
+  btn.disabled=false;
+}
+
+document.getElementById('ai-input').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();aiEntry();}});
+
+function manualEntry(){
+  const memo=document.getElementById('in-memo').value.trim();
+  const cat=document.getElementById('in-cat').value;
+  const walletId=document.getElementById('in-wallet').value;
+  const amount=parseFloat(document.getElementById('in-amt').value);
+  const type=document.getElementById('in-type').value;
+  if(!memo||!amount||amount<=0)return;
+  const tx={id:Date.now(),memo,amount,type,category:cat,walletId:walletId||null,date:today()};
+  applyTransaction(tx);
+  document.getElementById('in-memo').value='';
+  document.getElementById('in-amt').value='';
+}
+
+function applyTransaction(tx){
+  transactions.push(tx);
+  transactions.sort((a,b)=>b.date.localeCompare(a.date));
+  if(tx.walletId){
+    const w=wallets.find(w=>w.id==tx.walletId);
+    if(w){w.balance=parseFloat((w.balance+(tx.type==='income'?tx.amount:-tx.amount)).toFixed(2));}
+  }
+  save();render();
+}
+
+function deleteTransaction(id){
+  const tx=transactions.find(t=>t.id===id);
+  if(!tx)return;
+  if(tx.walletId){
+    const w=wallets.find(w=>w.id==tx.walletId);
+    if(w){w.balance=parseFloat((w.balance+(tx.type==='income'?-tx.amount:tx.amount)).toFixed(2));}
+  }
+  transactions=transactions.filter(t=>t.id!==id);
+  save();render();
+}
+
+async function save(){
+  try{await window.storage.set('fin_v2',JSON.stringify({wallets,transactions}));}catch(e){}
+}
+
+function render(){
+  populateSelects();
+
+  const expenses=transactions.filter(t=>t.type==='expense');
+  const incomes=transactions.filter(t=>t.type==='income');
+  const totalExp=expenses.reduce((s,t)=>s+t.amount,0);
+  const totalInc=incomes.reduce((s,t)=>s+t.amount,0);
+  const now=new Date();
+  const thisMonth=`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}`;
+  const monthExp=expenses.filter(t=>getMonthKey(t.date)===thisMonth).reduce((s,t)=>s+t.amount,0);
+  const netWorth=wallets.reduce((s,w)=>s+w.balance,0);
+
+  document.getElementById('metrics').innerHTML=`
+    <div class="metric"><div class="metric-label">Net worth</div><div class="metric-value" style="color:${netWorth>=0?'var(--color-text-success)':'var(--color-text-danger)'}">${netWorth>=0?'+':''}${fmtAmt(netWorth)}</div><div class="metric-sub">${wallets.length} wallet${wallets.length!==1?'s':''}</div></div>
+    <div class="metric"><div class="metric-label">This month</div><div class="metric-value" style="color:var(--color-text-danger)">${fmtAmt(monthExp)}</div><div class="metric-sub">expenses</div></div>
+    <div class="metric"><div class="metric-label">Total income</div><div class="metric-value" style="color:var(--color-text-success)">${fmtAmt(totalInc)}</div></div>
+    <div class="metric"><div class="metric-label">Total expenses</div><div class="metric-value">${fmtAmt(totalExp)}</div></div>
+  `;
+
+  const wgEl=document.getElementById('wallet-grid');
+  wgEl.innerHTML=wallets.length?wallets.map(w=>`
+    <div class="wallet-card">
+      <div class="wallet-card-accent" style="background:${w.color}"></div>
+      <button class="wallet-card-del" onclick="deleteWallet(${w.id})">x</button>
+      <div class="wallet-card-name">${w.name}</div>
+      <div class="wallet-card-type">${w.type}</div>
+      <div class="wallet-card-balance" style="color:${w.balance>=0?'var(--color-text-success)':'var(--color-text-danger)'}">${w.balance>=0?'':'-'}${fmtAmt(w.balance)}</div>
+    </div>`).join(''):'<div class="empty">No wallets yet — add one below</div>';
+
+  const catTotals={};
+  expenses.forEach(t=>{catTotals[t.category]=(catTotals[t.category]||0)+t.amount;});
+  const sortedCats=Object.entries(catTotals).sort((a,b)=>b[1]-a[1]);
+  const maxCat=sortedCats[0]?.[1]||1;
+  document.getElementById('cat-chart').innerHTML=sortedCats.length?sortedCats.map(([cat,amt])=>`
+    <div class="cat-bar-row">
+      <div class="cat-label" title="${cat}">${cat}</div>
+      <div class="cat-track"><div class="cat-fill" style="width:${(amt/maxCat*100).toFixed(1)}%;background:${CAT_COLORS[cat]||'#888'}"></div></div>
+      <div class="cat-val">${fmtAmt(amt)}</div>
+    </div>`).join(''):'<div class="empty">No expenses yet</div>';
+
+  const monthMap={};expenses.forEach(t=>{const k=getMonthKey(t.date);monthMap[k]=(monthMap[k]||0)+t.amount;});
+  const incMap={};incomes.forEach(t=>{const k=getMonthKey(t.date);incMap[k]=(incMap[k]||0)+t.amount;});
+  const allKeys=[...new Set([...Object.keys(monthMap),...Object.keys(incMap)])].sort().slice(-6);
+  const mLabels=allKeys.map(k=>{const[y,m]=k.split('-');return new Date(+y,+m-1).toLocaleDateString('en-SG',{month:'short',year:'2-digit'});});
+  if(monthlyChart)monthlyChart.destroy();
+  monthlyChart=new Chart(document.getElementById('monthly-chart').getContext('2d'),{
+    type:'bar',
+    data:{labels:mLabels.length?mLabels:['No data'],datasets:[
+      {label:'Expenses',data:allKeys.length?allKeys.map(k=>parseFloat((monthMap[k]||0).toFixed(2))):[0],backgroundColor:'#E24B4A',borderRadius:3,borderSkipped:false},
+      {label:'Income',data:allKeys.length?allKeys.map(k=>parseFloat((incMap[k]||0).toFixed(2))):[0],backgroundColor:'#639922',borderRadius:3,borderSkipped:false}
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>c.dataset.label+': '+fmtAmt(c.raw)}}},
+      scales:{x:{grid:{display:false},ticks:{font:{size:11},color:'#888'}},y:{grid:{color:'rgba(128,128,128,0.1)'},ticks:{font:{size:11},color:'#888',callback:v=>'S$'+v}}}
+    }
+  });
+
+  const filterWId=document.getElementById('filter-wallet').value;
+  let filtered=filterWId?transactions.filter(t=>t.walletId==filterWId):transactions;
+  const listEl=document.getElementById('txn-list');
+  if(!filtered.length){listEl.innerHTML='<div class="empty">No transactions yet</div>';return;}
+  listEl.innerHTML=filtered.map(t=>{
+    const w=wallets.find(w=>w.id==t.walletId);
+    const isInc=t.type==='income';
+    const amtColor=isInc?'var(--color-text-success)':'var(--color-text-danger)';
+    const catColor=CAT_COLORS[t.category]||'#888';
+    return `<div class="txn-row">
+      <div>
+        <div class="txn-memo">${t.memo}</div>
+        <div class="txn-meta"><span class="badge" style="background:${catColor}22;color:${catColor}">${t.category}</span></div>
+      </div>
+      <div class="txn-date">${fmtDate(t.date)}</div>
+      <div class="txn-wallet" style="color:${w?w.color:'var(--color-text-tertiary)'}">${w?w.name:'—'}</div>
+      <div class="txn-amount" style="color:${amtColor}">${isInc?'+':'-'}${fmtAmt(t.amount)}</div>
+      <button class="del-btn" onclick="deleteTransaction(${t.id})">x</button>
+    </div>`;
+  }).join('');
+}
+
+(async()=>{
+  try{
+    const saved=await window.storage.get('fin_v2');
+    if(saved&&saved.value){const d=JSON.parse(saved.value);wallets=d.wallets||[];transactions=d.transactions||[];}
+    else{
+      const old=await window.storage.get('fin_records');
+      if(old&&old.value){
+        const oldTxns=JSON.parse(old.value);
+        transactions=oldTxns.map(t=>({id:t.id,memo:t.desc,amount:t.amt,type:t.type,category:t.cat,walletId:null,date:t.date}));
+      }
+    }
+  }catch(e){}
+  document.getElementById('wallet-form').style.display='none';
+  render();
+})();
+</script>
